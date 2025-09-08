@@ -1,4 +1,5 @@
-from fastapi import FastAPI, HTTPException, Depends
+
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import Optional
@@ -72,12 +73,8 @@ class SignInRequest(BaseModel):
     password: str
 
 class SignUpRequest(BaseModel):
-    email: str
-    password: str
-
-class Token(BaseModel):
-    access_token: str
-    token_type: str
+	email: str
+	password: str
 
 
 # --- API Endpoints ---
@@ -108,19 +105,11 @@ async def signin(data: SignInRequest):
 
 @app.post("/signup")
 async def signup(data: SignUpRequest):
-    """
-    Handles new user registration. Hashes the password before storing.
-    """
-    if not (data.email and data.password):
-        raise HTTPException(status_code=400, detail="Invalid data")
-
-    existing = await db["users"].find_one({"email": data.email})
-    if existing:
-        raise HTTPException(status_code=400, detail="User with this email already exists")
-
-    # Hash the password before creating the user object
-    hashed_password = get_password_hash(data.password)
-    user = {"email": data.email, "password": hashed_password}
-
-    await db["users"].insert_one(user)
-    return {"message": "Sign up successful", "email": data.email}
+	if not (data.email and data.password):
+		raise HTTPException(status_code=400, detail="Invalid data")
+	user = {"email": data.email, "password": data.password}
+	existing = await db["users"].find_one({"email": data.email})
+	if existing:
+		raise HTTPException(status_code=400, detail="User already exists")
+	await db["users"].insert_one(user)
+	return {"message": "Sign up successful", "email": data.email}
